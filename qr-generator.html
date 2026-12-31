@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Card Generator — For Fourtyia</title>
+    <style>
+      :root {
+        --bg-1: #dff7d4;
+        --bg-2: #c5f0d1;
+        --card: #fffef6;
+        --ink: #223f2c;
+        --muted: #4c6e56;
+        --leaf: #59be74;
+        --leaf-bright: #70d386;
+        --butter: #ffe066;
+        --blush: #ff94a8;
+        --stroke: #254530;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Fredoka", "Nunito", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 100%);
+        padding: 28px 16px 48px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 790px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      @media (min-width: 720px) {
+        .wrap {
+          grid-template-columns: 1.05fr 0.95fr;
+          align-items: start;
+        }
+      }
+
+      .panel {
+        background: var(--card);
+        border: 3.5px solid var(--stroke);
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 0 7px 0 var(--stroke), 0 18px 34px -12px rgba(34, 63, 44, 0.22);
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 1.65rem;
+        color: var(--ink);
+      }
+
+      .subtitle {
+        margin: 0 0 20px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 6px;
+      }
+
+      input[type="text"],
+      input[type="url"] {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 2.5px solid var(--stroke);
+        background: #fff;
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: var(--ink);
+        margin-bottom: 14px;
+      }
+
+      input:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(112, 211, 134, 0.45);
+      }
+
+      .style-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .mode-btn {
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 2.5px solid var(--stroke);
+        background: #f2fceb;
+        color: var(--ink);
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--stroke);
+      }
+
+      .mode-btn.active {
+        background: var(--butter);
+      }
+
+      .download-btn {
+        width: 100%;
+        padding: 13px 18px;
+        border: 3px solid var(--stroke);
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--leaf-bright) 0%, var(--leaf) 100%);
+        color: #ffffff;
+        text-shadow: 0 2px 0 rgba(37, 69, 48, 0.35);
+        font-size: 0.96rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 5px 0 var(--stroke);
+      }
+
+      .download-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 var(--stroke);
+      }
+
+      .tip {
+        margin: 14px 0 0;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .error-msg {
+        margin: -6px 0 12px;
+        font-size: 0.82rem;
+        color: #b42318;
+        display: none;
+      }
+
+      .preview-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      canvas {
+        width: 100%;
+        max-width: 340px;
+        height: auto;
+        border-radius: 16px;
+        border: 3px solid var(--stroke);
+        background: #fff;
+      }
+
+      .preview-note {
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="panel">
+        <h1>QR Card Generator</h1>
+        <p class="subtitle">
+          Tempel link GitHub Pages kamu di sini untuk membuat QR code siap cetak
+          atau dikirim ke Fourtyia. Berfungsi 100% offline.
+        </p>
+
+        <label for="qr-url">Link Website GitHub Pages</label>
+        <input
+          id="qr-url"
+          type="url"
+          value="https://username.github.io/for-fourtyia/"
+          placeholder="https://username.github.io/for-fourtyia/"
+        />
+        <p class="error-msg" id="error-msg"></p>
+
+        <label for="qr-title">Judul di Kartu (Mode Kartu Estetik)</label>
+        <input
+          id="qr-title"
+          type="text"
+          value="For Fourtyia Arteuary"
+          maxlength="40"
+        />
+
+        <label for="qr-caption">Catatan Kecil</label>
+        <input
+          id="qr-caption"
+          type="text"
+          value="Scan with your camera ♥"
+          maxlength="48"
+        />
+
+        <label>Tampilan QR</label>
+        <div class="style-row">
+          <button type="button" class="mode-btn active" data-mode="card">
+            Kartu Estetik
+          </button>
+          <button type="button" class="mode-btn" data-mode="plain">
+            QR Polos
+          </button>
+        </div>
+
+        <button type="button" class="download-btn" id="download-qr">
+          Download QR PNG
+        </button>
+
+        <p class="tip">
+          Tips: Coba scan hasil gambarnya memakai kamera HP sebelum dicetak/dikirim
+          untuk memastikan link GitHub Pages terbuka dengan benar.
+        </p>
+      </section>
+
+      <section class="panel preview-panel">
+        <canvas id="qr-canvas" width="900" height="1120"></canvas>
+        <span class="preview-note" id="qr-meta"></span>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // =====================================================================
+        // SELF-CONTAINED ISO/IEC 18004 QR ENCODER (Byte Mode, EC Level M, V1-10)
+        // =====================================================================
+        const VERSION_SPECS = {
+          1: { size: 21, total: 26, data: 16, ecPerBlock: 10, g1: [1, 16], g2: [0, 0], align: [] },
+          2: { size: 25, total: 44, data: 28, ecPerBlock: 16, g1: [1, 28], g2: [0, 0], align: [6, 18] },
+          3: { size: 29, total: 70, data: 44, ecPerBlock: 26, g1: [1, 44], g2: [0, 0], align: [6, 22] },
+          4: { size: 33, total: 100, data: 64, ecPerBlock: 18, g1: [2, 32], g2: [0, 0], align: [6, 26] },
+          5: { size: 37, total: 134, data: 86, ecPerBlock: 24, g1: [2, 43], g2: [0, 0], align: [6, 30] },
+          6: { size: 41, total: 172, data: 108, ecPerBlock: 16, g1: [4, 27], g2: [0, 0], align: [6, 34] },
+          7: { size: 45, total: 196, data: 124, ecPerBlock: 18, g1: [4, 31], g2: [0, 0], align: [6, 22, 38] },
+          8: { size: 49, total: 242, data: 154, ecPerBlock: 22, g1: [2, 38], g2: [2, 39], align: [6, 24, 42] },
+          9: { size: 53, total: 292, data: 182, ecPerBlock: 22, g1: [3, 36], g2: [2, 37], align: [6, 26, 46] },
+          10: { size: 57, total: 346, data: 216, ecPerBlock: 26, g1: [4, 43], g2: [1, 44], align: [6, 28, 50] },
+        };
+
+        // GF(256) with primitive polynomial 0x11D
+        const GF_EXP = new Uint8Array(512);
+        const GF_LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) {
+          GF_EXP[i] = GF_EXP[i - 255];
+        }
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = GF_EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsComputeEC(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const msg = new Uint8Array(data.length + ecLen);
+          msg.set(data);
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        function pickVersion(byteLen) {
+          for (let v = 1; v <= 10; v++) {
+            const countBits = v <= 9 ? 8 : 16;
+            const totalBits = 4 + countBits + byteLen * 8;
+            if (Math.ceil(totalBits / 8) <= VERSION_SPECS[v].data) {
+              return v;
+            }
+          }
+          throw new Error("URL terlalu panjang (maksimal ~213 karakter).");
+        }
+
+        function buildCodewords(bytes, version) {
+          const spec = VERSION_SPECS[version];
+          const bits = [];
+          function pushBits(val, len) {
+            for (let i = len - 1; i >= 0; i--) {
+              bits.push((val >>> i) & 1);
+            }
+          }
+
+          pushBits(0b0100, 4); // Byte mode
+          pushBits(bytes.length, version <= 9 ? 8 : 16);
+          for (let i = 0; i < bytes.length; i++) {
+            pushBits(bytes[i], 8);
+          }
+
+          const capBits = spec.data * 8;
+          const termLen = Math.min(4, capBits - bits.length);
+          pushBits(0, termLen);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const dataBytes = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+            dataBytes.push(b);
+          }
+
+          const pads = [0xec, 0x11];
+          let padIdx = 0;
+          while (dataBytes.length < spec.data) {
+            dataBytes.push(pads[padIdx % 2]);
+            padIdx++;
+          }
+
+          // Split into blocks & compute EC
+          const blocks = [];
+          let offset = 0;
+          for (let i = 0; i < spec.g1[0]; i++) {
+            const slice = dataBytes.slice(offset, offset + spec.g1[1]);
+            offset += spec.g1[1];
+            blocks.push({ data: slice, ec: rsComputeEC(slice, spec.ecPerBlock) });
+          }
+          for (let i = 0; i < spec.g2[0]; i++) {
+            const slice = dataBytes.slice(offset, offset + spec.g2[1]);
+            offset += spec.g2[1];
+            blocks.push({ data: slice, ec: rsComputeEC(slice, spec.ecPerBlock) });
+          }
+
+          const interleaved = [];
+          const maxDataLen = Math.max(spec.g1[1], spec.g2[1]);
+          for (let col = 0; col < maxDataLen; col++) {
+            for (const blk of blocks) {
+              if (col < blk.data.length) interleaved.push(blk.data[col]);
+            }
+          }
+          for (let col = 0; col < spec.ecPerBlock; col++) {
+            for (const blk of blocks) {
+              interleaved.push(blk.ec[col]);
+            }
+          }
+
+          const outBits = [];
+          for (const cw of interleaved) {
+            for (let b = 7; b >= 0; b--) outBits.push((cw >>> b) & 1);
+          }
+          // Remainder bits for V2-V6 = 7 bits, V7-V10 = 0 bits
+          const rem = version >= 2 && version <= 6 ? 7 : 0;
+          for (let i = 0; i < rem; i++) outBits.push(0);
+
+          return outBits;
+        }
+
+        function createBaseMatrix(version) {
+          const spec = VERSION_SPECS[version];
+          const n = spec.size;
+          const modules = Array.from({ length: n }, () => Array(n).fill(0));
+          const isFunction = Array.from({ length: n }, () =>
+            Array(n).fill(false)
+          );
+
+          function setFn(r, c, val) {
+            if (r >= 0 && r < n && c >= 0 && c < n) {
+              modules[r][c] = val ? 1 : 0;
+              isFunction[r][c] = true;
+            }
+          }
+
+          function drawFinder(r0, c0) {
+            for (let r = -1; r <= 7; r++) {
+              for (let c = -1; c <= 7; c++) {
+                const rr = r0 + r;
+                const cc = c0 + c;
+                if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+                const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+                const onEdge = r === 0 || r === 6 || c === 0 || c === 6;
+                const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                setFn(rr, cc, inOuter && (onEdge || inCenter));
+              }
+            }
+          }
+
+          drawFinder(0, 0);
+          drawFinder(0, n - 7);
+          drawFinder(n - 7, 0);
+
+          // Alignment patterns
+          const centers = spec.align;
+          for (let i = 0; i < centers.length; i++) {
+            for (let j = 0; j < centers.length; j++) {
+              const cr = centers[i];
+              const cc = centers[j];
+              if (
+                (i === 0 && j === 0) ||
+                (i === 0 && j === centers.length - 1) ||
+                (i === centers.length - 1 && j === 0)
+              ) {
+                continue;
+              }
+              for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                  const isDark =
+                    Math.max(Math.abs(r), Math.abs(c)) === 2 ||
+                    (r === 0 && c === 0);
+                  setFn(cr + r, cc + c, isDark);
+                }
+              }
+            }
+          }
+
+          // Timing patterns
+          for (let i = 8; i < n - 8; i++) {
+            setFn(6, i, i % 2 === 0);
+            setFn(i, 6, i % 2 === 0);
+          }
+
+          // Dark module
+          setFn(n - 8, 8, 1);
+
+          // Reserve format areas
+          for (let i = 0; i <= 8; i++) {
+            if (i !== 6) {
+              isFunction[8][i] = true;
+              isFunction[i][8] = true;
+            }
+          }
+          for (let i = n - 8; i < n; i++) {
+            isFunction[8][i] = true;
+            isFunction[i][8] = true;
+          }
+
+          // Version info for V7+
+          if (version >= 7) {
+            let rem = version;
+            for (let i = 0; i < 12; i++) {
+              rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+            }
+            const verBits = (version << 12) | rem;
+            for (let i = 0; i < 18; i++) {
+              const bit = (verBits >>> i) & 1;
+              const a = n - 11 + (i % 3);
+              const b = Math.floor(i / 3);
+              setFn(b, a, bit);
+              setFn(a, b, bit);
+            }
+          }
+
+          return { modules, isFunction, size: n };
+        }
+
+        function applyFormatBits(modules, size, mask) {
+          // EC Level M = 00
+          const data = (0b00 << 3) | mask;
+          let rem = data;
+          for (let i = 0; i < 10; i++) {
+            rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+          }
+          const fmt = ((data << 10) | rem) ^ 0x5412;
+
+          for (let i = 0; i < 15; i++) {
+            const bit = (fmt >>> i) & 1;
+            if (i < 6) modules[i][8] = bit;
+            else if (i < 8) modules[i + 1][8] = bit;
+            else modules[size - 15 + i][8] = bit;
+
+            if (i < 8) modules[8][size - 1 - i] = bit;
+            else if (i < 9) modules[8][15 - i] = bit;
+            else modules[8][14 - i] = bit;
+          }
+        }
+
+        function maskCondition(mask, r, c) {
+          switch (mask) {
+            case 0: return (r + c) % 2 === 0;
+            case 1: return r % 2 === 0;
+            case 2: return c % 3 === 0;
+            case 3: return (r + c) % 3 === 0;
+            case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+            case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+            case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+            case 7: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+          }
+          return false;
+        }
+
+        function placeDataAndMask(base, bits, mask) {
+          const n = base.size;
+          const m = base.modules.map((row) => row.slice());
+          let bitIdx = 0;
+
+          for (let right = n - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (let vert = 0; vert < n; vert++) {
+              for (let j = 0; j < 2; j++) {
+                const c = right - j;
+                const upward = ((right + 1) & 2) === 0;
+                const r = upward ? n - 1 - vert : vert;
+                if (!base.isFunction[r][c] && bitIdx < bits.length) {
+                  const val = bits[bitIdx++] ^ (maskCondition(mask, r, c) ? 1 : 0);
+                  m[r][c] = val;
+                }
+              }
+            }
+          }
+
+          applyFormatBits(m, n, mask);
+          return m;
+        }
+
+        function penaltyScore(m) {
+          const n = m.length;
+          let score = 0;
+
+          // Rule 1: adjacent runs >= 5
+          for (let r = 0; r < n; r++) {
+            let runColor = m[r][0];
+            let runLen = 1;
+            for (let c = 1; c < n; c++) {
+              if (m[r][c] === runColor) {
+                runLen++;
+                if (runLen === 5) score += 3;
+                else if (runLen > 5) score += 1;
+              } else {
+                runColor = m[r][c];
+                runLen = 1;
+              }
+            }
+          }
+          for (let c = 0; c < n; c++) {
+            let runColor = m[0][c];
+            let runLen = 1;
+            for (let r = 1; r < n; r++) {
+              if (m[r][c] === runColor) {
+                runLen++;
+                if (runLen === 5) score += 3;
+                else if (runLen > 5) score += 1;
+              } else {
+                runColor = m[r][c];
+                runLen = 1;
+              }
+            }
+          }
+
+          // Rule 2: 2x2 blocks
+          for (let r = 0; r < n - 1; r++) {
+            for (let c = 0; c < n - 1; c++) {
+              const v = m[r][c];
+              if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) {
+                score += 3;
+              }
+            }
+          }
+
+          // Rule 3: finder-like patterns
+          const pat1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+          const pat2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c <= n - 11; c++) {
+              let m1 = true, m2 = true, m3 = true, m4 = true;
+              for (let k = 0; k < 11; k++) {
+                if (m[r][c + k] !== pat1[k]) m1 = false;
+                if (m[r][c + k] !== pat2[k]) m2 = false;
+                if (m[c + k][r] !== pat1[k]) m3 = false;
+                if (m[c + k][r] !== pat2[k]) m4 = false;
+              }
+              if (m1 || m2) score += 40;
+              if (m3 || m4) score += 40;
+            }
+          }
+
+          // Rule 4: dark ratio
+          let dark = 0;
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) dark += m[r][c];
+          }
+          const pct = (dark * 100) / (n * n);
+          score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+
+          return score;
+        }
+
+        function generateQR(text) {
+          const bytes = new TextEncoder().encode(text);
+          const version = pickVersion(bytes.length);
+          const bits = buildCodewords(bytes, version);
+          const base = createBaseMatrix(version);
+
+          let bestMask = 0;
+          let bestScore = Infinity;
+          let bestMatrix = null;
+
+          for (let mask = 0; mask < 8; mask++) {
+            const m = placeDataAndMask(base, bits, mask);
+            const s = penaltyScore(m);
+            if (s < bestScore) {
+              bestScore = s;
+              bestMask = mask;
+              bestMatrix = m;
+            }
+          }
+
+          return { matrix: bestMatrix, version, mask: bestMask };
+        }
+
+        // =====================================================================
+        // RENDER UI & PRINTABLE CARD
+        // =====================================================================
+        const urlInput = document.getElementById("qr-url");
+        const titleInput = document.getElementById("qr-title");
+        const captionInput = document.getElementById("qr-caption");
+        const errorMsg = document.getElementById("error-msg");
+        const canvas = document.getElementById("qr-canvas");
+        const ctx = canvas.getContext("2d");
+        const metaEl = document.getElementById("qr-meta");
+        const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+        const downloadBtn = document.getElementById("download-qr");
+
+        let mode = "card";
+
+        function roundRect(c, x, y, w, h, r) {
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.arcTo(x + w, y, x + w, y + h, r);
+          c.arcTo(x + w, y + h, x, y + h, r);
+          c.arcTo(x, y + h, x, y, r);
+          c.arcTo(x, y, x + w, y, r);
+          c.closePath();
+        }
+
+        function drawQRMatrix(matrix, x, y, targetSize, darkColor) {
+          const n = matrix.length;
+          const cell = Math.floor(targetSize / n);
+          const actualSize = cell * n;
+          const ox = x + Math.floor((targetSize - actualSize) / 2);
+          const oy = y + Math.floor((targetSize - actualSize) / 2);
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(ox - cell * 4, oy - cell * 4, actualSize + cell * 8, actualSize + cell * 8);
+
+          ctx.fillStyle = darkColor;
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              if (matrix[r][c]) {
+                ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+              }
+            }
+          }
+        }
+
+        function render() {
+          const url = urlInput.value.trim();
+          if (!url) {
+            errorMsg.textContent = "Masukkan link terlebih dahulu.";
+            errorMsg.style.display = "block";
+            return;
+          }
+
+          let qr;
+          try {
+            qr = generateQR(url);
+            errorMsg.style.display = "none";
+          } catch (err) {
+            errorMsg.textContent = err.message;
+            errorMsg.style.display = "block";
+            return;
+          }
+
+          if (mode === "plain") {
+            canvas.width = 760;
+            canvas.height = 760;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, 760, 760);
+            drawQRMatrix(qr.matrix, 60, 60, 640, "#111111");
+          } else {
+            canvas.width = 900;
+            canvas.height = 1120;
+            const bg = ctx.createLinearGradient(0, 0, 900, 1120);
+            bg.addColorStop(0, "#D6F5C8");
+            bg.addColorStop(1, "#A6E2A5");
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 900, 1120);
+
+            // Soft polka dots
+            ctx.fillStyle = "rgba(255,255,255,0.45)";
+            for (let y = 30; y < 1120; y += 64) {
+              for (let x = 20; x < 900; x += 64) {
+                const ox = (Math.floor(y / 64) % 2) * 32;
+                ctx.beginPath();
+                ctx.arc(x + ox, y, 8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            // Inner cream card with comic border
+            ctx.fillStyle = "rgba(37,69,48,0.2)";
+            roundRect(ctx, 78, 88, 760, 960, 34);
+            ctx.fill();
+
+            ctx.fillStyle = "#FFFEF6";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 8;
+            roundRect(ctx, 68, 76, 764, 964, 34);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cute frog ears + face header badge
+            const fx = 450, fy = 152;
+            ctx.fillStyle = "#6CCB7F";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(fx - 26, fy - 24, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(fx + 26, fy - 24, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(fx, fy, 42, 27, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#223F2C";
+            ctx.beginPath();
+            ctx.arc(fx - 26, fy - 24, 5, 0, Math.PI * 2);
+            ctx.arc(fx + 26, fy - 24, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#FF94A8";
+            ctx.beginPath();
+            ctx.ellipse(fx - 24, fy + 2, 7.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(fx + 24, fy + 2, 7.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(fx - 12, fy + 5);
+            ctx.quadraticCurveTo(fx, fy + 16, fx + 12, fy + 5);
+            ctx.stroke();
+
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#223F2C";
+            ctx.font = "700 44px sans-serif";
+            ctx.fillText(titleInput.value.trim() || "For Fourtyia Arteuary", 450, 240);
+
+            // White crisp QR frame (with generous quiet zone for instant scanning)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 5;
+            roundRect(ctx, 180, 286, 540, 540, 24);
+            ctx.fill();
+            ctx.stroke();
+
+            drawQRMatrix(qr.matrix, 225, 331, 450, "#1D3B26");
+
+            // Cute caption pill
+            ctx.fillStyle = "#FFE066";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 4;
+            roundRect(ctx, 210, 880, 480, 60, 30);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#223F2C";
+            ctx.font = "700 28px sans-serif";
+            ctx.fillText(captionInput.value.trim() || "Scan with your camera ♥", 450, 920);
+
+            ctx.fillStyle = "#356644";
+            ctx.font = "700 20px sans-serif";
+            ctx.fillText("RIBBIT · A LITTLE LETTER FOR YOU", 450, 985);
+          }
+
+          metaEl.textContent = `QR Version ${qr.version} (${qr.matrix.length}×${qr.matrix.length}) · Error Correction M`;
+        }
+
+        modeBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            mode = btn.dataset.mode;
+            modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+            render();
+          });
+        });
+
+        urlInput.addEventListener("input", render);
+        titleInput.addEventListener("input", render);
+        captionInput.addEventListener("input", render);
+
+        downloadBtn.addEventListener("click", () => {
+          const link = document.createElement("a");
+          link.download =
+            mode === "plain"
+              ? "fourtyia-qr-plain.png"
+              : "fourtyia-qr-card.png";
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
